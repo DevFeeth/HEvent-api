@@ -68,6 +68,7 @@
 
 import vine from "@vinejs/vine";
 
+// Les ids des params arrivent en string, VineJS les convertit en nombre et refuse "abc" ou -1
 const idValidator = vine.create(vine.object({
     id: vine.number().withoutDecimals().positive()
 }));
@@ -76,6 +77,7 @@ const idValidator = vine.create(vine.object({
 export const listFields = {
     search: vine.string().trim().maxLength(100).optional(),
     page: vine.number().withoutDecimals().range([1, 2147483647]).optional(),
+    // Max 100 par page pour qu'on ne puisse pas demander toute la base d'un coup
     limit: vine.number().withoutDecimals().range([1, 100]).optional()
 };
 

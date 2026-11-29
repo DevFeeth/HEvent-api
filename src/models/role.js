@@ -1,11 +1,11 @@
 import {pageOf, searchWhere} from "../utils/pagination.js";
 
-// Renvoie {items, total} ; user_count : nombre d'utilisateurs qui ont ce rôle
 export const readRoles = async (db, {search, page, limit} = {}) => {
     const where = searchWhere(search, [(word) => ({name: word}), (word) => ({label: word})]);
     const [roles, total] = await Promise.all([
         db.role.findMany({
             where,
+            // user_count : nombre d'utilisateurs qui ont ce rôle, affiché dans le back-office
             include: {
                 _count: {select: {users: true}}
             },

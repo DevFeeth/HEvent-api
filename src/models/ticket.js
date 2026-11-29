@@ -1,5 +1,8 @@
+// Mention IA : quelques aides de Claude pour CreateManyAndReturn & quelques syntaxes
+
 import {today} from "../utils/eventDate.js";
 
+// Billet avec son type, son événement, le statut de la commande et le propriétaire (sans le mot de passe)
 const details = {
     ticket_type: {
         include: {
@@ -34,6 +37,7 @@ export const readTicketsByUserId = async (db, {owner_id, upcoming = false}) => {
     return await db.ticket.findMany({
         where: {
             owner_id: parseInt(owner_id),
+            // upcoming : seulement les billets des événements pas encore finis
             ...(upcoming && {ticket_type: {event: {end_date: {gte: today()}}}})
         },
         include: {
@@ -85,6 +89,7 @@ export const countActiveTicketsByEventId = async (db, {event_id}) => {
     });
 };
 
+// Les billets annulés ne comptent pas : c'est ce qui libère les places
 export const countActiveTicketsByTicketTypeId = async (db, {ticket_type_id}) => {
     return await db.ticket.count({
         where: {
@@ -106,6 +111,7 @@ export const readValidTicketsByOrderId = async (db, {order_id}) => {
     });
 };
 
+// Un billet par place achetée, créés en une seule requête
 export const createTickets = async (db, {ticket_type_id, order_id, owner_id, purchase_price, quantity}) => {
     return await db.ticket.createManyAndReturn({
         data: Array.from({length: quantity}, () => ({
@@ -129,6 +135,7 @@ export const cancelTicketsByOrderId = async (db, {order_id}) => {
     });
 };
 
+// Le where status VALID évite qu'un billet soit scanné deux fois en même temps
 export const markTicketAsUsed = async (db, {id}) => {
     const {count} = await db.ticket.updateMany({
         where: {

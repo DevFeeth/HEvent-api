@@ -129,8 +129,10 @@ import {QR_TOKEN_LIFETIME, signQrToken, readQrToken} from "../utils/qrToken.js";
 import {today} from "../utils/eventDate.js";
 import {syncPendingOrderAmounts} from "./order.js";
 
+// L'admin ou l'organisateur de l'événement du billet
 const canManage = (session, event) => session.role === "ADMIN" || event.organizer_id === session.id;
 
+// Toutes les raisons de refuser l'entrée ; null si le billet est bon. Sert pour le QR code et pour le scan
 const entryRefusal = (ticket) => {
     if(ticket.status === "USED"){
         return "This ticket has already been used";
@@ -181,12 +183,14 @@ export const getTicketById = async (req, res) => {
     }
 };
 
+// Le QR code change toutes les 30 s, donc une capture d'écran envoyée à quelqu'un ne marche pas longtemps
 export const getTicketQrToken = async (req, res) => {
     try {
         const ticket = await ticketModel.readTicketById(prisma, {id: req.val.id});
         if(!ticket){
             return res.sendStatus(404);
         }
+        // Seul le propriétaire peut afficher son QR code, même pas l'organisateur
         if(ticket.owner_id !== req.session.id){
             return res.sendStatus(403);
         }
@@ -226,6 +230,7 @@ export const scanTicket = async (req, res) => {
     try {
         let ticketId;
         try {
+            // Le QR contient un JWT signé avec QR_SECRET, impossible de le fabriquer à la main
             ticketId = readQrToken({qr_token: req.val.qr_token});
         } catch (err) {
             return res.status(400).send(err.name === "TokenExpiredError"
@@ -243,6 +248,7 @@ export const scanTicket = async (req, res) => {
         if(refusal){
             return res.status(409).send(refusal);
         }
+        // Deux scans en même temps : un seul passe grâce au where status VALID
         if(!await ticketModel.markTicketAsUsed(prisma, {id: ticket.id})){
             return res.status(409).send("This ticket has already been used");
         }
@@ -263,6 +269,7 @@ export const cancelTicket = async (req, res) => {
             return res.sendStatus(403);
         }
         const cancelled = await prisma.$transaction(async (tx) => {
+            // On verrouille la commande : deux annulations en même temps ne recalculent pas les montants l'une sur l'autre
             await orderModel.lockOrderById(tx, {id: ticket.order_id});
             const done = await ticketModel.cancelTicket(tx, {id: ticket.id});
             if(done){

@@ -1,0 +1,21 @@
+meta {
+  name: Liste des événements
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/events
+  body: none
+  auth: none
+}
+
+tests {
+  test("renvoie 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("cache les brouillons", function () {
+    expect(res.body.every(e => e.status !== "DRAFT")).to.equal(true);
+  });
+}

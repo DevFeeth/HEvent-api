@@ -1,0 +1,26 @@
+meta {
+  name: Mon profil
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/users/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+tests {
+  test("renvoie 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("ne renvoie pas le mot de passe", function () {
+    expect(res.body.email).to.equal("user@mail.com");
+    expect(res.body).to.not.have.property("password_hash");
+  });
+}

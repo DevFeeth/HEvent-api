@@ -26,6 +26,7 @@ export const admin = (req, res, next) => {
     }
 };
 
+// L'admin passe partout. Le controller vérifie en plus que c'est bien SON événement
 export const organizer = (req, res, next) => {
     if(req.session?.role === "ORGANIZER" || req.session?.role === "ADMIN"){
         next();

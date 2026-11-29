@@ -35,11 +35,13 @@ import * as eventModel from "../models/event.js";
 import * as ticketModel from "../models/ticket.js";
 import {sendError} from "../utils/sendError.js";
 
+// L'admin ou l'organisateur de l'événement ; session peut être vide car la liste est publique (optionalJWT)
 const canManage = (session, event) => session?.role === "ADMIN" || (session !== undefined && event.organizer_id === session?.id);
 
 export const getTicketTypeByEvent = async (req, res) => {
     try {
         const event = await eventModel.readEventById(prisma, {id: req.val.id});
+        // Comme pour les événements : les billets d'un brouillon restent cachés au public
         if(!event || (event.status === "DRAFT" && !canManage(req.session, event))){
             return res.sendStatus(404);
         }
@@ -78,6 +80,7 @@ export const updateTicketType = async (req, res) => {
             return res.sendStatus(403);
         }
         const refusal = await prisma.$transaction(async (tx) => {
+            // On ne peut pas baisser le stock sous ce qui est déjà vendu ; le verrou bloque les commandes pendant ce temps
             if(fields.available_quantity !== undefined){
                 await eventModel.lockEventById(tx, {id: ticketType.event_id});
                 const sold = await ticketModel.countActiveTicketsByTicketTypeId(tx, {ticket_type_id: ticketType.id});
@@ -107,6 +110,7 @@ export const deleteTicketType = async (req, res) => {
         if(!canManage(req.session, event)){
             return res.sendStatus(403);
         }
+        // Si des billets de ce type existent, Prisma renvoie P2003 et sendError répond 409
         await ticketTypeModel.deleteTicketType(prisma, {id: req.val.id});
         res.sendStatus(204);
     } catch (err) {

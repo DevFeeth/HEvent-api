@@ -21,6 +21,7 @@ import prisma from "../../database/database.js";
 import * as userModel from "../../models/user.js";
 import {sendError} from "../../utils/sendError.js";
 
+// Le plus grand INT de PostgreSQL : au-dessus Prisma planterait
 const MAX_ID = 2147483647;
 
 const readPayload = (token) => {
@@ -31,6 +32,7 @@ const readPayload = (token) => {
     }
 };
 
+// On relit l'utilisateur en base : un compte désactivé ou un rôle changé est pris en compte tout de suite, pas après 24h
 const openSession = async (header) => {
     const id = header?.startsWith("Bearer ") ? readPayload(header.slice(7))?.id : undefined;
     if(!Number.isInteger(id) || id < 1 || id > MAX_ID){
@@ -54,6 +56,7 @@ export const checkJWT = async (req, res, next) => {
     next();
 };
 
+// Pour les routes publiques : pas de token = visiteur, mais un token invalide = 401
 export const optionalJWT = async (req, res, next) => {
     if(!req.get("Authorization")){
         return next();

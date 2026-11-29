@@ -1,5 +1,8 @@
+// Mention IA : aide de Claude
+
 import {randomUUID} from "node:crypto";
 
+// Faux Stripe : mêmes noms de cartes de test que Stripe, pour pouvoir passer au vrai plus tard
 export const PAYMENT_METHODS = {
     pm_card_visa: {status: "succeeded"},
     pm_card_chargeDeclined: {status: "requires_payment_method", error: "card_declined"}

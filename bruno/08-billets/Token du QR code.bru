@@ -1,0 +1,29 @@
+meta {
+  name: Token du QR code
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/tickets/{{ticketId}}/qr-token
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+script:post-response {
+  bru.setVar("qrToken", res.body.qr_token);
+}
+
+tests {
+  test("renvoie 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("expire dans 30 secondes", function () {
+    expect(res.body.expires_in).to.equal(30);
+  });
+}

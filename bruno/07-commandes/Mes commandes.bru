@@ -1,0 +1,25 @@
+meta {
+  name: Mes commandes
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/users/me/orders
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+tests {
+  test("renvoie 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  
+  test("contient la commande", function () {
+    expect(res.body.some(o => o.id === bru.getVar("orderId"))).to.equal(true);
+  });
+}

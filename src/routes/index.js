@@ -48,6 +48,7 @@ import {default as categoryRouter} from "./category.js";
 
 const router = Router();
 
+// Pour vérifier que l'API tourne ET qu'elle arrive à joindre la base (utile avec Docker)
 router.get("/health", async (req, res) => {
     try {
         await prisma.$queryRaw`SELECT 1`;
@@ -58,6 +59,7 @@ router.get("/health", async (req, res) => {
     }
 });
 
+// Chaque ressource a son propre fichier de routes
 router.use("/users", userRouter);
 router.use("/events", eventRouter);
 router.use("/ticket-types", ticketTypeRouter);

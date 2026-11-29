@@ -47,6 +47,7 @@ import {sendError} from "../utils/sendError.js";
 
 const canManage = (session, event) => session?.role === "ADMIN" || event.organizer_id === session?.id;
 
+// Le validateur ne voit que les champs envoyés : ici on vérifie le code tel qu'il sera après la modif
 const inconsistencyAfterUpdate = (promoCode, fields) => {
     const type = fields.discount_type ?? promoCode.discount_type;
     const value = fields.discount_value ?? Number(promoCode.discount_value);

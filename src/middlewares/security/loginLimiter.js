@@ -1,9 +1,11 @@
+// Mention IA : fichier réalisé avec l'aide de Claude en partie apres avoir demandé qu'elle sécurité on pourrait rajouter.
+
 // Protection contre la force brute : après MAX_FAILURES échecs de connexion pour une même adresse IP
 // et un même email, les tentatives sont refusées (429) pendant WINDOW_MS. Une connexion réussie remet le compteur à zéro.
 const MAX_FAILURES = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 
-// shortcut: compteurs en mémoire (perdus au redémarrage, non partagés entre plusieurs instances) ; Redis si l'API est dupliquée
+// shortcut: compteurs en mémoire, perdus au redémarrage et pas partagés entre plusieurs serveurs ; passer à Redis si l'API est dupliquée
 const failures = new Map();
 
 export const loginLimiter = (req, res, next) => {
@@ -18,7 +20,7 @@ export const loginLimiter = (req, res, next) => {
         return res.status(429).send("Too many failed login attempts, try again later");
     }
 
-    // Le résultat n'est connu qu'une fois la réponse envoyée
+    // On ne connaît le résultat qu'une fois la réponse envoyée
     res.on("finish", () => {
         if(res.statusCode === 401){
             const current = failures.get(key) ?? {count: 0, resetAt: Date.now() + WINDOW_MS};

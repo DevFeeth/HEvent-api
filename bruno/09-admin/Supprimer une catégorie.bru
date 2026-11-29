@@ -1,0 +1,21 @@
+meta {
+  name: Supprimer une catégorie
+  type: http
+  seq: 10
+}
+
+delete {
+  url: {{baseUrl}}/categories/{{categoryName}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("renvoie 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

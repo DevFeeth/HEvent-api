@@ -1,179 +1,109 @@
 # HEvent API
 
-API REST de billetterie d'événements : publication d'événements, vente de billets avec codes promo, paiement simulé, QR codes et scan à l'entrée.
+API de billetterie d'événements (cours Technologies Back-end et Cloud, Henallux) : Maxime, Nolan et Florian.
 
-Projet réalisé dans le cadre du cours **Technologies Back-end et Cloud** (Henallux) par Maxime, Nolan et Florian.
+Ce fichier explique comment installer et lancer le projet.
 
-## Technologies
+## Ce qu'il faut avoir
 
-- **Node.js 24** + **Express 5**
-- **PostgreSQL 17** avec **Prisma 7** (adaptateur `@prisma/adapter-pg`)
-- **VineJS** pour la validation
-- **Argon2id** (avec pepper) pour les mots de passe, **JWT** pour l'authentification
-- **pino** pour les logs
-- **Swagger** (swagger-jsdoc) pour la documentation, **Bruno** pour les tests
-- **Docker Compose** (un conteneur API + un conteneur base de données)
+- **Docker Desktop**, lancé
+- **Node.js 24** (seulement pour réinitialiser la base, régénérer le Swagger ou lancer les tests Bruno en ligne de commande)
+- Les ports **3001** (API) et **5432** (PostgreSQL) libres. Si un PostgreSQL tourne déjà sur le PC, il faut l'arrêter.
 
-## Lancement
+## 1. Le fichier `.env`
 
-### 1. Créer le fichier `.env`
+Le `.env` est fourni dans le zip, il doit être à la racine du projet (à côté de `compose.yml`). Il n'est pas sur git.
 
-Copier `.env.example` en `.env` à la racine et remplir les valeurs :
+Il faut garder **ce `.env`-là** : les mots de passe des comptes de test ont été hachés avec son `PEPPER`. Avec un autre `PEPPER`, plus personne ne peut se connecter.
 
-| Variable | Rôle |
+Si besoin, `.env.example` montre les variables attendues :
+
+| Variable | À quoi ça sert |
 |---|---|
-| `USERDB` | Utilisateur PostgreSQL |
-| `PASSWORDDB` | Mot de passe PostgreSQL |
-| `DBNAME` | Nom de la base |
-| `DATABASE_URL` | Seulement pour lancer l'API hors Docker : `postgresql://USERDB:PASSWORDDB@localhost:5432/DBNAME` |
-| `PEPPER` | Secret ajouté aux mots de passe avant le hachage |
-| `JWT_SECRET` | Secret de signature des tokens de session |
-| `QR_SECRET` | Secret de signature des QR codes |
+| `USERDB`, `PASSWORDDB`, `DBNAME` | Utilisateur, mot de passe et nom de la base PostgreSQL |
+| `DATABASE_URL` | Adresse de la base vue depuis le PC (`postgresql://USERDB:PASSWORDDB@localhost:5432/DBNAME`), pour `npm run initDB` et le lancement sans Docker |
+| `PEPPER` | Secret ajouté aux mots de passe avant le hash |
+| `JWT_SECRET` | Secret qui signe les tokens de connexion |
+| `QR_SECRET` | Secret qui signe les QR codes des billets |
 
-> ⚠️ Les mots de passe des comptes de test ont été hachés avec le `PEPPER` de l'équipe. Avec un autre `PEPPER`, ils ne fonctionnent plus : le `.env` complet est fourni séparément, il n'est pas dans le dépôt.
+## 2. Lancer l'API
 
-Pour générer les autres secrets :
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-### 2. Démarrer
+À la racine du projet :
 
 ```bash
 docker compose up --build
 ```
 
-- L'API écoute sur **http://localhost:3001/api/v1**
-- Vérifier qu'elle tourne : http://localhost:3001/api/v1/health
-- La base est créée et remplie automatiquement par [src/scripts/SQL/hEvent.sql](src/scripts/SQL/hEvent.sql) au premier démarrage du conteneur.
+Ça démarre deux conteneurs : la base PostgreSQL et l'API. Au premier lancement, la base est créée et remplie toute seule avec [src/scripts/SQL/hEvent.sql](src/scripts/SQL/hEvent.sql) (tables + données de démo). Le premier build prend une ou deux minutes.
 
-Pour repartir d'une base propre :
+Pour vérifier que ça marche : http://localhost:3001/api/v1/health doit renvoyer `{"status":"ok", ...}`.
 
-```bash
-docker compose down
-```
+L'API est sur **http://localhost:3001/api/v1**.
 
-Ou, sans supprimer les conteneurs, réinitialiser la base avec le script JavaScript (il supprime toutes les tables puis exécute `hEvent.sql` ; `DATABASE_URL` doit pointer vers la base, par exemple `localhost:5432`) :
+Pour tout arrêter : `docker compose down` (la base repart de zéro au prochain lancement).
 
-```bash
-npm run initDB
-```
+## 3. Se connecter
 
-### Lancer l'API hors Docker (développement)
-
-Avec seulement la base dans Docker (`docker compose up -d db`) et `DATABASE_URL` rempli dans `.env` :
-
-```bash
-npm install
-npx prisma generate
-npm run dev
-```
-
-## Comptes de test
-
-Voir [login.txt](login.txt). Tous les comptes ont le mot de passe **`password`**.
+Les comptes de test sont dans [login.txt](login.txt). Ils ont tous le mot de passe **`password`** :
 
 | Email | Rôle |
 |---|---|
-| `user@mail.com` | USER |
-| `orga@mail.com` | ORGANIZER |
-| `admin@mail.com` | ADMIN |
+| `user@mail.com` | Utilisateur |
+| `orga@mail.com` | Organisateur |
+| `admin@mail.com` | Administrateur |
 
-Le jeu de données contient aussi 25 autres comptes (4 organisateurs, des utilisateurs dont un compte désactivé), 18 événements (7 terminés, 1 annulé, 8 publiés dont un qui a lieu le jour même pour tester le scan, 2 brouillons), des types de billets, des codes promo et des commandes.
+On se connecte avec `POST /api/v1/users/login` et `{"email": "...", "password": "..."}`. La réponse contient un `token`, à mettre dans le header des routes protégées : `Authorization: Bearer <token>`.
 
-## Authentification
+## 4. Réinitialiser la base
 
-1. `POST /api/v1/users/login` avec `{"email": "...", "password": "..."}` renvoie un `token` (valable 24 h).
-2. Envoyer ce token dans le header des requêtes protégées :
-
-```
-Authorization: Bearer <token>
-```
-
-Le rôle et l'état du compte sont relus en base à chaque requête : un compte désactivé ou dont le rôle change est pris en compte immédiatement.
-
-Protection contre la force brute : après **5 échecs de connexion en 15 minutes** pour une même adresse IP et un même email, la connexion est refusée (429, header `Retry-After`).
-
-Les listes (`/users`, `/events`, `/categories`, `/roles`) acceptent `?search=&page=&limit=` : la limite est appliquée en SQL et le nombre total est renvoyé dans le header `X-Total-Count`.
-
-| Rôle | Droits |
-|---|---|
-| Visiteur | Voir les événements publiés, leurs types de billets et les catégories, créer un compte, commander en invité |
-| USER | Commander, payer, voir ses commandes et ses billets, générer le QR code d'un billet |
-| ORGANIZER | + Gérer ses événements, leurs types de billets et codes promo, scanner et annuler les billets |
-| ADMIN | Tout, sur tous les événements, + gestion des utilisateurs, rôles et catégories |
-
-## Ressources
-
-| Ressource | Routes |
-|---|---|
-| Utilisateurs | `/users`, `/users/login`, `/users/me`, `/users/me/events`, `/users/me/tickets`, `/users/me/orders` |
-| Événements | `/events`, `/events/upcoming`, `/events/{id}` |
-| Types de billets | `/events/{id}/ticket-types`, `/ticket-types/{id}` |
-| Codes promo | `/events/{id}/promo-codes`, `/promo-codes/{id}` |
-| Commandes | `/orders`, `/orders/guest`, `/orders/{id}`, `/orders/{id}/pay`, `/orders/{id}/cancel` |
-| Billets | `/events/{id}/tickets`, `/tickets/{id}`, `/tickets/{id}/qr-token`, `/tickets/scan`, `/tickets/{id}/cancel` |
-| Rôles | `/roles`, `/roles/{name}` |
-| Catégories | `/categories`, `/categories/{name}` |
-
-Le détail de chaque route (paramètres, corps, réponses) est dans la documentation Swagger.
-
-## Règles métier principales
-
-- **Commande** : les billets sont réservés directement et la commande reste `PENDING` jusqu'au paiement. Une commande non payée est annulée après **15 minutes** et ses places sont remises en vente. Une commande à 0 € est payée directement.
-- **Stock** : `available_quantity` est le nombre total de billets d'un type, les billets vendus sont comptés à partir des commandes. La création de commande se fait dans une transaction avec un verrou sur l'événement, pour ne jamais vendre plus de billets que prévu.
-- **Paiement simulé** : `POST /orders/{id}/pay` avec `payment_method` :
-  - `pm_card_visa` : paiement accepté
-  - `pm_card_chargeDeclined` : paiement refusé (402), la commande reste en attente
-- **QR code** : `GET /tickets/{id}/qr-token` donne un token valable **30 secondes**, que l'organisateur scanne avec `POST /tickets/scan`. Un billet ne peut être scanné qu'une fois, pendant les dates de l'événement, et seulement si sa commande est payée.
-- **Dates** : les dates et heures des événements sont exprimées à l'heure de Bruxelles.
-
-## Documentation Swagger
-
-La spécification OpenAPI est dans [swagger/spec.json](swagger/spec.json). Pour la régénérer après une modification des commentaires `@swagger` :
+Pour remettre les données de démo sans relancer Docker (la base doit tourner) :
 
 ```bash
-npm run genDoc
+npm install
+npm run initDB
 ```
 
-Pour la consulter, importer `swagger/spec.json` dans [editor.swagger.io](https://editor.swagger.io) (le bouton **Authorize** permet d'ajouter le token JWT).
+Le script supprime toutes les tables puis relance `hEvent.sql`. Il utilise `DATABASE_URL` du `.env`.
 
-## Tests Bruno
+## 5. Tester avec Bruno
 
-La collection est dans [bruno/](bruno/) : 75 requêtes et 106 tests (authentification, CRUD protégés, pagination et recherche, commandes, paiement, QR codes, cas d'erreur 400/401/403/404/409). L'environnement `local` est dans `bruno/environments/`.
+La collection est dans [bruno/](bruno/) : 31 requêtes sur 21 routes et 45 tests. Ils s'enchaînent : les tokens et les ids créés par une requête sont réutilisés par les suivantes, donc il faut lancer toute la collection, dans l'ordre.
 
-- **Dans l'application Bruno** : *Open Collection* → dossier `bruno/`, choisir l'environnement **local**, puis *Run* sur la collection entière (les requêtes s'enchaînent : les tokens et les ids créés sont réutilisés par les suivantes).
+- **Dans Bruno** : *Open Collection* → dossier `bruno/`, environnement **local**, puis *Run* sur toute la collection.
 - **En ligne de commande**, depuis le dossier `bruno/` :
 
 ```bash
 npx @usebruno/cli run -r --env local
 ```
 
-L'API doit être lancée. La collection peut être rejouée plusieurs fois sans réinitialiser la base.
+L'API doit tourner. On peut relancer la collection plusieurs fois sans réinitialiser la base.
 
-## Structure
+## 6. Documentation Swagger
 
-```
-server.js                 Point d'entrée (Express, logs, CORS, job d'expiration)
-prisma/schema.prisma      Schéma Prisma
-src/
-├── routes/               Routes + documentation Swagger
-├── middlewares/
-│   ├── identification/   Lecture du token JWT
-│   ├── authorization/    Vérification du rôle
-│   ├── security/         Limite des tentatives de connexion
-│   └── validator/        Validation des données (VineJS)
-├── controllers/          Logique de chaque route, transactions
-├── models/               Accès à la base (Prisma)
-├── jobs/                 Tâche planifiée (expiration des commandes)
-├── utils/                Hachage, tokens, gestion des erreurs, logs, pagination, paiement simulé
-├── database/             Client Prisma
-└── scripts/
-    ├── SQL/              Création et remplissage de la base (hEvent.sql)
-    └── JS/               initDB.js : réinitialise la base (npm run initDB)
-bruno/                    Collection de tests Bruno
-swagger/                  Génération et spécification OpenAPI
+La doc de toutes les routes est dans [swagger/spec.json](swagger/spec.json). Pour la lire, il suffit de l'importer dans [editor.swagger.io](https://editor.swagger.io) (le bouton **Authorize** permet de coller un token).
+
+Après une modif des commentaires `@swagger`, on la régénère avec :
+
+```bash
+npm run genDoc
 ```
 
-Chaque requête suit le même chemin : **route → JWT → rôle → validateur → contrôleur → modèle**.
+## Lancer l'API sans Docker (pour développer)
+
+On garde juste la base dans Docker :
+
+```bash
+docker compose up -d db
+npm install
+npx prisma generate
+npm run dev
+```
+
+`npx prisma generate` recrée le client Prisma dans `generated/` (il n'est pas sur git ni dans le zip).
+
+## Si ça ne marche pas
+
+- **`Missing ... variable in .env`** : le `.env` n'est pas à la racine du projet, ou il lui manque une variable.
+- **Port 5432 ou 3001 déjà utilisé** : un autre PostgreSQL ou une autre appli tourne sur ce port, il faut l'arrêter.
+- **Connexion refusée avec `password`** : le `.env` n'est pas celui fourni dans le zip (autre `PEPPER`).
+- **Les tests Bruno échouent dès le début** : l'API n'est pas lancée, ou l'environnement **local** n'est pas sélectionné.

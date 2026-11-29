@@ -67,14 +67,17 @@ import * as userModel from "../models/user.js";
 import {sendError} from "../utils/sendError.js";
 import {today} from "../utils/eventDate.js";
 
+// Les dates sont des strings "YYYY-MM-DD", donc la comparaison de texte suffit
 const hasPastDate = ({start_date, end_date}) => start_date < today() || end_date < today();
 
 export const getEvents = async (req, res) => {
     try {
         const filters = {...req.val};
+        // Seul l'admin voit les brouillons dans la liste, les autres n'ont que les événements publics
         if(req.session?.role !== "ADMIN"){
             filters.status = (filters.status ?? ["PUBLISHED", "CANCELLED", "FINISHED"])
                 .filter(s => s !== "DRAFT");
+            // Quelqu'un qui ne demande que des DRAFT sans être admin : pas besoin d'aller en base
             if(filters.status.length === 0){
                 return res.set("X-Total-Count", 0).send([]);
             }
@@ -107,6 +110,7 @@ export const getMyEvents = async (req, res) => {
 export const getEventById = async (req, res) => {
     try {
         const event = await eventModel.readEventById(prisma, {id: req.val.id});
+        // Un brouillon n'est visible que par son organisateur ou un admin, sinon on fait comme s'il n'existait pas (404)
         const canSeeDraft = req.session?.role === "ADMIN" || (req.session && event?.organizer_id === req.session.id);
         if(event && (event.status !== "DRAFT" || canSeeDraft)){
             res.send(event);
@@ -123,11 +127,13 @@ export const addEvent = async (req, res) => {
         if(hasPastDate(req.val)){
             return res.status(400).send("The dates of an event cannot be in the past");
         }
+        // Par défaut c'est la personne connectée qui organise, seul un admin peut créer pour quelqu'un d'autre
         const {organizer_id = req.session.id, ...fields} = req.val;
         if(organizer_id !== req.session.id){
             if(req.session.role !== "ADMIN"){
                 return res.status(403).send("Only an admin can choose the organizer");
             }
+            // On vérifie que la personne choisie existe, est active et peut organiser
             const organizer = await userModel.readUserSession(prisma, {id: organizer_id});
             if(!organizer?.is_active || !["ORGANIZER", "ADMIN"].includes(organizer.role_name)){
                 return res.status(400).send("The organizer is not valid");
@@ -154,6 +160,7 @@ export const updateEvent = async (req, res) => {
             return res.status(400).send("The dates of an event cannot be in the past");
         }
         const refusal = await prisma.$transaction(async (tx) => {
+            // Pas de retour en brouillon s'il y a déjà des billets vendus, sinon les acheteurs ne verraient plus l'événement
             if(fields.status === "DRAFT"){
                 await eventModel.lockEventById(tx, {id: fields.id});
                 const sold = await ticketModel.countActiveTicketsByEventId(tx, {event_id: fields.id});
@@ -182,6 +189,7 @@ export const deleteEvent = async (req, res) => {
         if(req.session.role !== "ADMIN" && event.organizer_id !== req.session.id){
             return res.sendStatus(403);
         }
+        // Les types de billets et codes promo partent avec (CASCADE), mais s'il y a des billets vendus Prisma renvoie P2003 et sendError répond 409
         await eventModel.deleteEvent(prisma, {id: req.val.id});
         res.sendStatus(204);
     } catch (err) {

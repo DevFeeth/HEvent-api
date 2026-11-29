@@ -32,6 +32,7 @@ import * as roleModel from "../models/role.js";
 import prisma from "../database/database.js";
 import {sendError} from "../utils/sendError.js";
 
+// Toute l'appli repose sur ces trois rôles (droits, inscription), on ne peut pas les supprimer
 const baseRole = ["ADMIN", "USER","ORGANIZER"];
 
 export const getRoles = async (req, res) => {
@@ -66,6 +67,7 @@ export const deleteRole = async (req, res) => {
         if(baseRole.includes(req.val.name)){
             return res.status(409).send("Base roles cannot be deleted");
         }
+        // Un rôle encore attribué à quelqu'un ne peut pas être supprimé (P2003 -> 409)
         await roleModel.deleteRole(prisma, req.val);
         res.sendStatus(204);
     } catch (err) {

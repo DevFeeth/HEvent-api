@@ -1,3 +1,6 @@
+// Mention IA : fichier réalisé avec l'aide de Claude.
+// Il nous a servi de modèle pour écrire les autres controllers.
+
 /**
  * @swagger
  * components:
@@ -87,6 +90,7 @@ export const getMe = async (req, res) => {
 
 export const registerUser = async (req, res) => {
     try {
+        // On ne stocke jamais le mot de passe, seulement son hash argon2
         const {password, ...fields} = req.val;
         const id = await userModel.createUser(prisma, {
             ...fields,
@@ -101,6 +105,7 @@ export const registerUser = async (req, res) => {
 export const updateUser = async (req, res) => {
     try {
         const {password, ...fields} = req.val;
+        // Le mot de passe est optionnel ici, on ne le rehash que s'il est envoyé
         if (password) {
             fields.password_hash = await hash(password);
         }
@@ -117,6 +122,7 @@ export const updateMe = async (req, res) => {
         if(password){
             fields.password_hash = await hash(password);
         }
+        // L'id vient du token et pas du body : on ne peut modifier que son propre compte
         await userModel.updateUser(prisma, {...fields, id: req.session.id});
         res.sendStatus(204);
     } catch (err) {
@@ -136,6 +142,7 @@ export const deleteUser = async (req, res) => {
 export const loginUser = async (req, res) => {
     try {
         const user = await userModel.readUserByEmail(prisma, {email: req.val.email});
+        // Même réponse 401 si l'email n'existe pas ou si le mot de passe est faux, pour ne pas dire quels emails ont un compte
         if (user && user.is_active && await verify(user.password_hash, req.val.password)) {
             const token = signSessionToken({id: user.id, role: user.role_name});
             res.send({token});

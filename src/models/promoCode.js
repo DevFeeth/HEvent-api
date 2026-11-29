@@ -18,6 +18,7 @@ export const readPromoCodeByEventId = async (db, {event_id}) => {
         ]
     });
 };
+// FOR UPDATE pour ne pas dépasser max_uses si deux commandes utilisent le code en même temps
 export const lockPromoCodeByCode = async (db, {code}) => {
     await db.$queryRaw`SELECT id FROM promo_code WHERE code = ${code} FOR UPDATE`;
     return await db.promo_code.findUnique({
@@ -27,6 +28,7 @@ export const lockPromoCodeByCode = async (db, {code}) => {
     });
 };
 
+// Une commande annulée ou remboursée rend son utilisation du code
 export const countPromoCodeUses = async (db, {id}) => {
     return await db.orders.count({
         where: {
