@@ -1,3 +1,4 @@
+// Ce qu'on renvoie avec une commande : le code promo et les billets avec leur événement
 const details = {
     promo_code: {
         select: {
@@ -63,6 +64,7 @@ export const createOrder = async (db, {subtotal, discount_amount, status, user_i
     return id;
 };
 
+// FOR UPDATE : bloque la commande jusqu'à la fin de la transaction, Prisma n'a pas de fonction pour ça
 export const lockOrderById = async (db, {id}) => {
     await db.$queryRaw`SELECT id FROM orders WHERE id = ${parseInt(id)} FOR UPDATE`;
     return await db.orders.findUnique({
@@ -99,17 +101,19 @@ export const updatePendingOrderAmounts = async (db, {id, subtotal, discount_amou
     });
 };
 
-// With a total, the update fails if the amount changed after it was read
+// updateMany avec status PENDING dans le where : si la commande a déjà changé de statut, rien n'est modifié
 export const changePendingOrderStatus = async (db, {id, status, total}) => {
     const {count} = await db.orders.updateMany({
         where: {
             id: parseInt(id),
             status: "PENDING",
+            // Si on donne un total, ça échoue aussi quand le montant a changé depuis qu'on l'a lu
             ...(total !== undefined && {total})
         },
         data: {
             status
         }
     });
+    // true si la commande a vraiment été modifiée
     return count === 1;
 };

@@ -1,0 +1,21 @@
+meta {
+  name: Lire l'événement supprimé
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/events/{{draftEventId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{orgaToken}}
+}
+
+tests {
+  test("renvoie 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

@@ -1,3 +1,7 @@
+// Mention IA : fichier réalisé avec l'aide de Claude.
+// Il nous a servi de modèle pour écrire les autres validators et la documentation.
+// La documentation est comprises, mais pour gain de temps, l'ia en a généré la plus part.
+
 /**
  * @swagger
  * components:
@@ -94,6 +98,7 @@
 import vine from "@vinejs/vine";
 import {listFields} from "./params.js";
 
+// En majuscules comme dans la base, donc "admin" marche aussi
 const roleName = () => vine.string().trim().toUpperCase().maxLength(25);
 
 const profile = {
@@ -102,9 +107,11 @@ const profile = {
     address: vine.string().trim().maxLength(255).optional(),
     postal_code: vine.string().trim().maxLength(10).optional(),
     city: vine.string().trim().maxLength(100).optional(),
+    // 8 minimum (recommandation NIST), et un max pour ne pas devoir hasher un texte énorme
     password: vine.string().minLength(8).maxLength(72).optional()
 };
 
+// Pas de règle de longueur au login : un mauvais mot de passe doit juste donner 401
 const loginValidator = vine.create(vine.object({
     email: vine.string().trim().toLowerCase().email(),
     password: vine.string()
@@ -116,6 +123,7 @@ const filterUserValidator = vine.create(vine.object({
     ...listFields
 }));
 
+// Pas de role_name ici : on s'inscrit toujours en USER, seul un admin peut changer le rôle
 export const registerFields = {
     email: vine.string().trim().toLowerCase().email().maxLength(254),
     first_name: vine.string().trim().minLength(1).maxLength(50),
@@ -136,6 +144,7 @@ const updateUserValidator = vine.create(vine.object({
     role_name: roleName().optional()
 }));
 
+// Pas d'email, de rôle ni de is_active : un utilisateur ne peut pas se donner plus de droits
 const updateMeValidator = vine.create(vine.object({
     ...profile
 }));
@@ -169,7 +178,9 @@ export const registerUser = async (req, res, next) => {
 
 export const updateUser = async (req, res, next) => {
     try {
+        // On met l'id de l'URL dans l'objet pour tout valider d'un coup
         req.val = await updateUserValidator.validate({...req.body, id: req.params.id});
+        // 1 = juste l'id, donc rien à modifier
         if(Object.keys(req.val).length === 1){
             return res.status(400).send("No field to update");
         }

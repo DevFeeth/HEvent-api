@@ -1,6 +1,9 @@
+// Mention IA : fichier réalisé avec l'aide de Claude.
+// Il nous a servi de modèle pour écrire les autres models.
+
 import {pageOf, searchWhere} from "../utils/pagination.js";
 
-// Renvoie {items, total}, les plus récents d'abord
+// Liste avec filtres, recherche et pagination ; on ne renvoie jamais le hash du mot de passe
 export const readUsers = async (db, {role_name, is_active, search, page, limit} = {}) => {
     const where = {
         role_name,
@@ -40,6 +43,7 @@ export const readUserById = async (db, {id}) => {
     });
 };
 
+// Juste ce qu'il faut pour checkJWT : on relit le rôle en base à chaque requête au cas où un admin l'a changé
 export const readUserSession = async (db, {id}) => {
     return await db.users.findUnique({
         where: {
@@ -53,6 +57,7 @@ export const readUserSession = async (db, {id}) => {
     });
 };
 
+// Ici on garde le hash, c'est pour la connexion
 export const readUserByEmail = async (db, {email}) => {
     return await db.users.findUnique({
         where: {

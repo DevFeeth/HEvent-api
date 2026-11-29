@@ -1,11 +1,12 @@
 import {pageOf, searchWhere} from "../utils/pagination.js";
 
-// Renvoie {items, total} ; event_count : nombre d'événements de la catégorie
+
 export const readCategories = async (db, {search, page, limit} = {}) => {
     const where = searchWhere(search, [(word) => ({name: word}), (word) => ({label: word})]);
     const [categories, total] = await Promise.all([
         db.category.findMany({
             where,
+            // event_count : nombre d'événements de la catégorie, le back-office l'affiche et ça explique pourquoi on ne peut pas la supprimer
             include: {
                 _count: {select: {events: true}}
             },
