@@ -1,0 +1,21 @@
+meta {
+  name: Lire les rôles sans être admin
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/roles
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{userToken}}
+}
+
+tests {
+  test("renvoie 403", function () {
+    expect(res.status).to.equal(403);
+  });
+}

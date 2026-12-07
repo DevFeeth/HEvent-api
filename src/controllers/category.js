@@ -61,7 +61,6 @@ export const updateCategory = async (req, res) => {
 
 export const deleteCategory = async (req, res) => {
     try {
-        // Une catégorie encore utilisée par un événement ne peut pas être supprimée (P2003 -> 409)
         await categoryModel.deleteCategory(prisma, req.val);
         res.sendStatus(204);
     } catch (err) {

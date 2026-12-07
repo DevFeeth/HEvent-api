@@ -1,4 +1,3 @@
-// Transforme les codes d'erreur Prisma en vrais codes HTTP, au lieu de tout renvoyer en 500
 const statusFor = (err, method) => {
     switch(err.code){
         case "P2002":
@@ -21,7 +20,6 @@ const statusFor = (err, method) => {
 
 export const sendError = (req, res, err) => {
     const [status, message] = statusFor(err, req.method);
-    // Les 500 sont de vrais bugs, on log toute l'erreur ; les autres c'est juste un warning
     if(status === 500){
         req.log.error(err);
     } else {

@@ -1,0 +1,36 @@
+meta {
+  name: Lire les rôles
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/roles?search={{roleName}}
+  body: none
+  auth: bearer
+}
+
+params:query {
+  search: {{roleName}}
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("renvoie 200", function () {
+    expect(res.status).to.equal(200);
+  });
+
+  test("le rôle créé est trouvé avec son label modifié", function () {
+    const role = res.body.find(r => r.name === bru.getVar("roleName"));
+    expect(role).to.not.be.undefined;
+    expect(role.label).to.equal("Bruno role (updated)");
+    expect(role.user_count).to.equal(0);
+  });
+
+  test("le total est dans le header", function () {
+    expect(Number(res.getHeader("x-total-count"))).to.be.at.least(1);
+  });
+}

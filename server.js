@@ -15,7 +15,6 @@ app.use(cors({exposedHeaders: ["X-Total-Count"]}));
 app.use(express.json());
 app.use("/api/v1", Router);
 
-// Toute URL qui n'a pas été gérée au-dessus finit ici
 app.use((req, res) => {
     req.log.warn(`Bad URL: ${req.path}`);
     return res.status(404).send("This URL is not supported by the application");

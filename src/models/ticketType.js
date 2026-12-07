@@ -3,7 +3,6 @@ export const readTicketTypeByEvent = async (db, {event_id}) => {
         where: {
             event_id: parseInt(event_id)
         },
-        // On compte les billets pas annulés pour calculer les places qui restent
         include: {
             _count: {
                 select: {
@@ -30,7 +29,6 @@ export const readTicketTypeById = async (db, {id}) => {
     });
 };
 
-// Pour une commande : on récupère tous les types de billets demandés en une requête
 export const readTicketTypesByIds = async (db, {ids}) => {
     return await db.ticket_type.findMany({
         where: {

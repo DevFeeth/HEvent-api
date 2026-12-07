@@ -1,0 +1,27 @@
+meta {
+  name: Modifier un rôle
+  type: http
+  seq: 12
+}
+
+patch {
+  url: {{baseUrl}}/roles/{{roleName}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "label": "Bruno role (updated)"
+  }
+}
+
+tests {
+  test("renvoie 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

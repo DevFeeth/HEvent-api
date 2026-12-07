@@ -67,7 +67,7 @@ Le script supprime toutes les tables puis relance `hEvent.sql`. Il utilise `DATA
 
 ## 5. Tester avec Bruno
 
-La collection est dans [bruno/](bruno/) : 31 requêtes sur 21 routes et 45 tests. Ils s'enchaînent : les tokens et les ids créés par une requête sont réutilisés par les suivantes, donc il faut lancer toute la collection, dans l'ordre.
+La collection est dans [bruno/](bruno/) : 37 requêtes sur 25 routes et 54 tests. Ils s'enchaînent : les tokens et les ids créés par une requête sont réutilisés par les suivantes, donc il faut lancer toute la collection, dans l'ordre.
 
 - **Dans Bruno** : *Open Collection* → dossier `bruno/`, environnement **local**, puis *Run* sur toute la collection.
 - **En ligne de commande**, depuis le dossier `bruno/` :

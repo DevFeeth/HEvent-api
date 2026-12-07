@@ -98,7 +98,6 @@
 import vine from "@vinejs/vine";
 import {listFields} from "./params.js";
 
-// En majuscules comme dans la base, donc "admin" marche aussi
 const roleName = () => vine.string().trim().toUpperCase().maxLength(25);
 
 const profile = {
@@ -111,7 +110,6 @@ const profile = {
     password: vine.string().minLength(8).maxLength(72).optional()
 };
 
-// Pas de règle de longueur au login : un mauvais mot de passe doit juste donner 401
 const loginValidator = vine.create(vine.object({
     email: vine.string().trim().toLowerCase().email(),
     password: vine.string()
@@ -178,7 +176,6 @@ export const registerUser = async (req, res, next) => {
 
 export const updateUser = async (req, res, next) => {
     try {
-        // On met l'id de l'URL dans l'objet pour tout valider d'un coup
         req.val = await updateUserValidator.validate({...req.body, id: req.params.id});
         // 1 = juste l'id, donc rien à modifier
         if(Object.keys(req.val).length === 1){
