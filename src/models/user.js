@@ -1,5 +1,4 @@
 // Mention IA : fichier réalisé avec l'aide de Claude.
-// Il nous a servi de modèle pour écrire les autres models.
 
 import {pageOf, searchWhere} from "../utils/pagination.js";
 

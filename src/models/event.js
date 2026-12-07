@@ -85,6 +85,8 @@ export const readEventById = async (db, {id}) => {
     });
 };
 
+// Fin d'aide IA
+
 export const lockEventById = async (db, {id}) => {
     await db.$queryRaw`SELECT id FROM events WHERE id = ${parseInt(id)} FOR UPDATE`;
     return await db.events.findUnique({

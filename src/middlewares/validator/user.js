@@ -1,5 +1,4 @@
 // Mention IA : fichier réalisé avec l'aide de Claude.
-// Il nous a servi de modèle pour écrire les autres validators et la documentation.
 // La documentation est comprises, mais pour gain de temps, l'ia en a généré la plus part.
 
 /**

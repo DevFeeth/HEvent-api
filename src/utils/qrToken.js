@@ -17,3 +17,4 @@ export const readQrToken = ({qr_token}) => {
     const {sub} = jwt.verify(qr_token, process.env.QR_SECRET, {algorithms: ["HS256"]});
     return parseInt(sub);
 };
+// fin d'aide de l'ia

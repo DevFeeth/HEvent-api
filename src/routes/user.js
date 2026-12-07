@@ -1,5 +1,4 @@
 // Mention IA : fichier réalisé avec l'aide de Claude.
-// Il nous a servi de modèle pour écrire les autres routes.
 
 /**
  * @swagger
@@ -319,7 +318,7 @@
  *             500:
  *                 $ref: '#/components/responses/ServerError'
  */
-
+// Fin d'aide de claude
 import {Router} from 'express';
 import { checkJWT } from "../middlewares/identification/jwt.js";
 import * as mustBe from "../middlewares/authorization/mustBe.js";

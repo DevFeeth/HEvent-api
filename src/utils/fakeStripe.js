@@ -1,4 +1,4 @@
-// Mention IA : aide de Claude
+// Mention IA : aide de Claude pour le node:crypto
 
 import {randomUUID} from "node:crypto";
 
