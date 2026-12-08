@@ -1,0 +1,36 @@
+meta {
+  name: Créer un rôle
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/roles
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "{{roleName}}",
+    "label": "Bruno role"
+  }
+}
+
+script:pre-request {
+  bru.setVar("roleName", "BRUNO_" + Date.now().toString(36).toUpperCase());
+}
+
+tests {
+  test("renvoie 201", function () {
+    expect(res.status).to.equal(201);
+  });
+
+  test("renvoie le nom du rôle créé", function () {
+    expect(res.body.name).to.equal(bru.getVar("roleName"));
+  });
+}

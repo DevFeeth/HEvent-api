@@ -20,7 +20,6 @@ export const loginLimiter = (req, res, next) => {
         return res.status(429).send("Too many failed login attempts, try again later");
     }
 
-    // On ne connaît le résultat qu'une fois la réponse envoyée
     res.on("finish", () => {
         if(res.statusCode === 401){
             const current = failures.get(key) ?? {count: 0, resetAt: Date.now() + WINDOW_MS};

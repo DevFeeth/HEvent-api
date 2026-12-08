@@ -4,14 +4,11 @@ import {today} from "../utils/eventDate.js";
 import {pageOf, searchWhere} from "../utils/pagination.js";
 
 
-// Liste avec filtres, recherche et pagination ; renvoie {items, total} pour le header X-Total-Count
 export const readEvents = async (db, {status, category_name, organizer_id, search, page, limit} = {}) => {
     const where = {
-        // On peut filtrer sur plusieurs statuts d'un coup
         status: Array.isArray(status) ? {in: status} : status,
         category_name,
         organizer_id,
-        // La recherche regarde le nom, la catégorie et le nom de l'organisateur
         ...searchWhere(search, [
             (word) => ({name: word}),
             (word) => ({category_name: word}),
@@ -34,11 +31,9 @@ export const readEvents = async (db, {status, category_name, organizer_id, searc
         }),
         db.events.count({where})
     ]);
-    // On renomme users en organizer, c'est plus clair pour le front
     return {items: events.map(({users, ...event}) => ({...event, organizer: users})), total};
 };
 
-// Les prochains événements publiés, pour l'accueil de l'app
 export const readUpcomingEvents = async (db, {limit = 3} = {}) => {
     return await db.events.findMany({
         where: {
@@ -54,7 +49,6 @@ export const readUpcomingEvents = async (db, {limit = 3} = {}) => {
     });
 };
 
-// Les événements à venir d'abord (du plus proche au plus loin), puis les passés (du plus récent au plus vieux)
 export const readEventsByOrganizer = async (db, {organizer_id}) => {
     const [active, past] = await Promise.all([
         db.events.findMany({
@@ -91,7 +85,8 @@ export const readEventById = async (db, {id}) => {
     });
 };
 
-// FOR UPDATE : les commandes du même événement passent une par une (pas de survente)
+// Fin d'aide IA
+
 export const lockEventById = async (db, {id}) => {
     await db.$queryRaw`SELECT id FROM events WHERE id = ${parseInt(id)} FOR UPDATE`;
     return await db.events.findUnique({
@@ -124,7 +119,6 @@ export const createEvent = async (db, {name, description, image_url, start_date,
     return id;
 };
 
-// Erreur si aucun champ n'est donné, sinon Prisma ferait un update vide sans rien dire
 export const updateEvent = async (db, {id, ...fields}) => {
     if(Object.values(fields).every(value => value === undefined)){
         throw new Error("No field given");

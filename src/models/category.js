@@ -6,7 +6,6 @@ export const readCategories = async (db, {search, page, limit} = {}) => {
     const [categories, total] = await Promise.all([
         db.category.findMany({
             where,
-            // event_count : nombre d'événements de la catégorie, le back-office l'affiche et ça explique pourquoi on ne peut pas la supprimer
             include: {
                 _count: {select: {events: true}}
             },

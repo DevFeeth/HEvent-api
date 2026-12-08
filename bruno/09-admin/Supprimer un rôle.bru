@@ -1,0 +1,21 @@
+meta {
+  name: Supprimer un rôle
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{baseUrl}}/roles/{{roleName}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("renvoie 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

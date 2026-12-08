@@ -1,0 +1,21 @@
+meta {
+  name: Supprimer un rôle de base
+  type: http
+  seq: 15
+}
+
+delete {
+  url: {{baseUrl}}/roles/USER
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("renvoie 409 : les rôles de base ne peuvent pas être supprimés", function () {
+    expect(res.status).to.equal(409);
+  });
+}

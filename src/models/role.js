@@ -5,7 +5,6 @@ export const readRoles = async (db, {search, page, limit} = {}) => {
     const [roles, total] = await Promise.all([
         db.role.findMany({
             where,
-            // user_count : nombre d'utilisateurs qui ont ce rôle, affiché dans le back-office
             include: {
                 _count: {select: {users: true}}
             },

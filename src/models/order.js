@@ -1,4 +1,3 @@
-// Ce qu'on renvoie avec une commande : le code promo et les billets avec leur événement
 const details = {
     promo_code: {
         select: {
@@ -107,13 +106,11 @@ export const changePendingOrderStatus = async (db, {id, status, total}) => {
         where: {
             id: parseInt(id),
             status: "PENDING",
-            // Si on donne un total, ça échoue aussi quand le montant a changé depuis qu'on l'a lu
             ...(total !== undefined && {total})
         },
         data: {
             status
         }
     });
-    // true si la commande a vraiment été modifiée
     return count === 1;
 };

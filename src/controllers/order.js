@@ -85,14 +85,10 @@ import {signSessionToken} from "../utils/sessionToken.js";
 import {sendError} from "../utils/sendError.js";
 import {today} from "../utils/eventDate.js";
 
-// Le plus gros montant que la colonne Decimal(10,2) peut stocker
 const MAX_AMOUNT_IN_CENTS = 9999999999;
-// Une commande pas payée au bout de 15 min est annulée et ses places sont libérées
 const ORDER_LIFETIME_IN_MS = 15 * 60 * 1000;
-// Les verrous peuvent faire attendre une transaction, on laisse un peu plus de marge que le défaut de Prisma
 const TRANSACTION_OPTIONS = {maxWait: 10000, timeout: 15000};
 
-// On la lance dans la transaction pour tout annuler, et on la rattrape dans le controller pour renvoyer le bon code
 class OrderRefusal extends Error {
     constructor(status, message) {
         super(message);
@@ -120,11 +116,9 @@ const discountInCents = async (tx, {code, event_id, subtotal}) => {
     const discount = promoCode.discount_type === "PERCENTAGE"
         ? Math.round(subtotal * Number(promoCode.discount_value) / 100)
         : toCents(promoCode.discount_value);
-    // Une réduction fixe ne peut pas rendre le total négatif
     return {id: promoCode.id, discount: Math.min(discount, subtotal)};
 };
 
-// Tout se fait dans la même transaction : si un type de billet est complet, rien n'est créé
 const createOrderWithTickets = async (tx, {items, promo_code, user_id}) => {
     // Toujours le même ordre, pour que deux commandes ne se bloquent pas l'une l'autre (deadlock)
     const sortedItems = items.toSorted((a, b) => a.ticket_type_id - b.ticket_type_id);
@@ -155,7 +149,6 @@ const createOrderWithTickets = async (tx, {items, promo_code, user_id}) => {
     const orderId = await orderModel.createOrder(tx, {
         subtotal: toEuros(subtotal),
         discount_amount: toEuros(promo.discount),
-        // Une commande gratuite n'a rien à payer, elle est directement payée
         status: total === 0 ? "PAID" : "PENDING",
         user_id,
         promo_code_id: promo.id
@@ -183,12 +176,10 @@ const cancelPendingOrder = async (tx, {id}) => {
     if(!await orderModel.changePendingOrderStatus(tx, {id, status: "CANCELLED"})){
         return false;
     }
-    // Les billets annulés ne comptent plus comme vendus, donc les places se libèrent toutes seules
     await ticketModel.cancelTicketsByOrderId(tx, {order_id: id});
     return true;
 };
 
-// Appelée chaque minute par le job expireOrders
 export const releaseExpiredOrders = async () => {
     const ids = await orderModel.readExpiredOrderIds(prisma, {before: new Date(Date.now() - ORDER_LIFETIME_IN_MS)});
     for(const id of ids){
@@ -197,20 +188,17 @@ export const releaseExpiredOrders = async () => {
     return ids.length;
 };
 
-// Quand on annule un billet d'une commande pas encore payée, on recalcule les montants pour que la personne paie le bon prix
 export const syncPendingOrderAmounts = async (tx, {id}) => {
     const order = await orderModel.readOrderById(tx, {id});
     if(order.status !== "PENDING"){
         return;
     }
     const tickets = await ticketModel.readValidTicketsByOrderId(tx, {order_id: id});
-    // Plus aucun billet : la commande n'a plus de raison d'exister
     if(tickets.length === 0){
         await orderModel.changePendingOrderStatus(tx, {id, status: "CANCELLED"});
         return;
     }
     const total = tickets.reduce((sum, ticket) => sum + toCents(ticket.purchase_price), 0);
-    // La réduction baisse dans la même proportion que le total
     const discount = Math.round(toCents(order.discount_amount) * total / toCents(order.total));
     await orderModel.updatePendingOrderAmounts(tx, {
         id,
@@ -257,7 +245,6 @@ export const addOrder = async (req, res) => {
     }
 };
 
-// Achat sans compte : on crée le compte et la commande dans la même transaction, et on renvoie un token pour la suite
 export const addGuestOrder = async (req, res) => {
     try {
         const {user: {password, ...fields}, items, promo_code} = req.val;
@@ -276,7 +263,6 @@ export const addGuestOrder = async (req, res) => {
         if(err instanceof OrderRefusal){
             return res.status(err.status).send(err.message);
         }
-        // P2002 = email déjà pris : on lui dit de se connecter plutôt qu'un message générique
         if(err.code === "P2002"){
             return res.status(409).send("An account already exists with this email, please log in");
         }
@@ -303,7 +289,6 @@ export const payOrder = async (req, res) => {
         if(order.ticket.every(ticket => ticket.ticket_type.event.status !== "PUBLISHED")){
             return res.status(409).send("This event is not open for sale");
         }
-        // Faux Stripe (utils/fakeStripe.js) : pm_card_visa passe, pm_card_chargeDeclined est refusée
         const payment = await createPaymentIntent({
             amount: toCents(order.total),
             currency: "eur",
