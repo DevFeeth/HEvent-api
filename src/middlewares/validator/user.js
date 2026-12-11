@@ -1,5 +1,5 @@
 // Mention IA : fichier réalisé avec l'aide de Claude.
-// La documentation est comprises, mais pour gain de temps, l'ia en a généré la plus part.
+// La documentation est comprise, mais pour gagner du temps, l'IA en a généré la plupart.
 
 /**
  * @swagger

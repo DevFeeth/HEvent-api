@@ -1,4 +1,4 @@
-// Mention IA : fichier réalisé avec l'aide de Claude en partie apres avoir demandé qu'elle sécurité on pourrait rajouter.
+// Mention IA : fichier réalisé avec l'aide de Claude en partie après avoir demandé quelle sécurité on pourrait rajouter.
 
 // Protection contre la force brute : après MAX_FAILURES échecs de connexion pour une même adresse IP
 // et un même email, les tentatives sont refusées (429) pendant WINDOW_MS. Une connexion réussie remet le compteur à zéro.
