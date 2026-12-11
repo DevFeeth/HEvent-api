@@ -48,6 +48,41 @@ import {default as categoryRouter} from "./category.js";
 
 const router = Router();
 
+/**
+ * @swagger
+ * /health:
+ *     get:
+ *         summary: Check that the API and the database are up (public)
+ *         tags:
+ *             - Health
+ *         responses:
+ *             200:
+ *                 description: The API and the database respond
+ *                 content:
+ *                     application/json:
+ *                         schema:
+ *                             type: object
+ *                             properties:
+ *                                 status:
+ *                                     type: string
+ *                                     example: ok
+ *                                 uptime:
+ *                                     type: number
+ *                                     example: 42.5
+ *             503:
+ *                 description: The database does not respond
+ *                 content:
+ *                     application/json:
+ *                         schema:
+ *                             type: object
+ *                             properties:
+ *                                 status:
+ *                                     type: string
+ *                                     example: error
+ *                                 database:
+ *                                     type: string
+ *                                     example: unreachable
+ */
 router.get("/health", async (req, res) => {
     try {
         await prisma.$queryRaw`SELECT 1`;
