@@ -41,6 +41,13 @@ export const readUserById = async (db, {id}) => {
     });
 };
 
+export const readUserWithPasswordById = async (db, {id}) => {
+    return await db.users.findUnique({
+        where: {id: parseInt(id)},
+        select: {id: true, is_active: true, password_hash: true}
+    });
+};
+
 export const readUserSession = async (db, {id}) => {
     return await db.users.findUnique({
         where: {

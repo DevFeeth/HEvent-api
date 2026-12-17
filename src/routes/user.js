@@ -334,6 +334,7 @@ import {
     loginUser,
     updateUser,
     updateMe,
+    changePassword,
     deleteUser,
 } from "../controllers/user.js";
 import {getMyEvents} from "../controllers/event.js";
@@ -353,6 +354,7 @@ router.post("/", userValidator.registerUser, registerUser);
 router.post("/login", loginLimiter, userValidator.loginUser, loginUser);
 
 router.patch("/me", checkJWT, userValidator.updateMe, updateMe);
+router.patch("/me/password", checkJWT, userValidator.changePassword, changePassword);
 router.patch("/:id", checkJWT, mustBe.admin, userValidator.updateUser, updateUser);
 
 router.delete("/:id", checkJWT, mustBe.admin, paramsValidator.id, deleteUser);

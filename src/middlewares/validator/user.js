@@ -146,6 +146,11 @@ const updateMeValidator = vine.create(vine.object({
     ...profile
 }));
 
+const changePasswordValidator = vine.create(vine.object({
+    current_password: vine.string().minLength(1).maxLength(72),
+    new_password: vine.string().minLength(8).maxLength(72)
+}));
+
 export const loginUser = async (req, res, next) => {
     try {
         req.val = await loginValidator.validate(req.body ?? {});
@@ -192,6 +197,15 @@ export const updateMe = async (req, res, next) => {
         if(Object.keys(req.val).length === 0){
             return res.status(400).send("No field to update");
         }
+        next();
+    } catch (err) {
+        res.status(400).send(err.messages);
+    }
+};
+
+export const changePassword = async (req, res, next) => {
+    try {
+        req.val = await changePasswordValidator.validate(req.body ?? {});
         next();
     } catch (err) {
         res.status(400).send(err.messages);

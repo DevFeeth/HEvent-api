@@ -126,6 +126,22 @@ export const updateMe = async (req, res) => {
     }
 };
 
+export const changePassword = async (req, res) => {
+    try {
+        const user = await userModel.readUserWithPasswordById(prisma, {id: req.session.id});
+        if (!user || !user.is_active || !(await verify(user.password_hash, req.val.current_password))) {
+            return res.sendStatus(400);
+        }
+        await userModel.updateUser(prisma, {
+            id: user.id,
+            password_hash: await hash(req.val.new_password)
+        });
+        res.sendStatus(204);
+    } catch (err) {
+        sendError(req, res, err);
+    }
+};
+
 export const deleteUser = async (req, res) => {
     try {
         await userModel.deleteUser(prisma, {id: req.val.id});
