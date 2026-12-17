@@ -293,6 +293,10 @@ export const transferTicket = async (req, res) => {
         if (ticket.owner_id !== req.session.id) {
             return res.sendStatus(403);
         }
+        if (ticket.status !== "VALID" || ticket.orders.status !== "PAID" ||
+            ticket.ticket_type.event.status !== "PUBLISHED" || ticket.ticket_type.event.end_date < today()) {
+            return res.status(409).send("This ticket is not transferable");
+        }
 
         const recipient = await userModel.readUserByEmail(prisma, {email: req.val.email});
         if (!recipient || !recipient.is_active) {
@@ -302,19 +306,10 @@ export const transferTicket = async (req, res) => {
             return res.status(400).send("A ticket cannot be transferred to its current owner");
         }
 
-        const transferred = await prisma.$transaction(async (tx) => {
-            await orderModel.lockOrderById(tx, {id: ticket.order_id});
-            const current = await ticketModel.readTicketById(tx, {id: ticket.id});
-            if (!current || current.owner_id !== req.session.id || current.status !== "VALID" ||
-                current.orders.status !== "PAID" || current.ticket_type.event.status !== "PUBLISHED" ||
-                current.ticket_type.event.end_date < today()) {
-                return false;
-            }
-            return await ticketModel.transferTicket(tx, {
-                id: current.id,
-                owner_id: req.session.id,
-                new_owner_id: recipient.id
-            });
+        const transferred = await ticketModel.transferTicket(prisma, {
+            id: ticket.id,
+            owner_id: req.session.id,
+            new_owner_id: recipient.id
         });
 
         if (!transferred) {
