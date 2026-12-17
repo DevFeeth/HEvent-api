@@ -158,3 +158,15 @@ export const cancelTicket = async (db, {id}) => {
     });
     return count === 1;
 };
+
+export const transferTicket = async (db, {id, owner_id, new_owner_id}) => {
+    const {count} = await db.ticket.updateMany({
+        where: {
+            id: parseInt(id),
+            owner_id: parseInt(owner_id),
+            status: "VALID"
+        },
+        data: {owner_id: parseInt(new_owner_id)}
+    });
+    return count === 1;
+};

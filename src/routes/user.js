@@ -153,6 +153,33 @@
 
 /**
  * @swagger
+ * /users/me/password:
+ *     patch:
+ *         summary: Change the password of the logged-in user
+ *         description: The current password must be provided and verified before the new password is saved.
+ *         security:
+ *             - bearerAuth: []
+ *         tags:
+ *             - User
+ *         requestBody:
+ *             required: true
+ *             content:
+ *                 application/json:
+ *                     schema:
+ *                         $ref: '#/components/schemas/PasswordChange'
+ *         responses:
+ *             204:
+ *                 description: Password changed
+ *             400:
+ *                 description: Invalid request or current password is incorrect
+ *             401:
+ *                 $ref: '#/components/responses/UnauthorizedError'
+ *             500:
+ *                 $ref: '#/components/responses/ServerError'
+ */
+
+/**
+ * @swagger
  * /users/me/events:
  *     get:
  *         summary: Events of the logged-in organizer, drafts included

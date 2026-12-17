@@ -51,6 +51,22 @@
  *             required:
  *                 - email
  *                 - password
+ *         PasswordChange:
+ *             type: object
+ *             properties:
+ *                 current_password:
+ *                     type: string
+ *                     format: password
+ *                     minLength: 1
+ *                     maxLength: 72
+ *                 new_password:
+ *                     type: string
+ *                     format: password
+ *                     minLength: 8
+ *                     maxLength: 72
+ *             required:
+ *                 - current_password
+ *                 - new_password
  *         MeToUpdate:
  *             type: object
  *             description: At least one field is required
