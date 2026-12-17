@@ -152,6 +152,56 @@
  *                 $ref: '#/components/responses/ServerError'
  */
 
+/**
+ * @swagger
+ * /tickets/{id}/transfer:
+ *     post:
+ *         summary: Transfer a ticket to another active user (ticket owner only)
+ *         description: Only valid tickets for paid orders can be transferred, and only before the event has ended. The recipient must already have an active account.
+ *         security:
+ *             - bearerAuth: []
+ *         tags:
+ *             - Ticket
+ *         parameters:
+ *             - $ref: '#/components/parameters/Id'
+ *         requestBody:
+ *             required: true
+ *             content:
+ *                 application/json:
+ *                     schema:
+ *                         $ref: '#/components/schemas/TicketToTransfer'
+ *         responses:
+ *             204:
+ *                 description: Ticket transferred
+ *             400:
+ *                 $ref: '#/components/responses/ValidationError'
+ *             401:
+ *                 $ref: '#/components/responses/UnauthorizedError'
+ *             403:
+ *                 description: The ticket belongs to someone else
+ *                 content:
+ *                     text/plain:
+ *                         schema:
+ *                             type: string
+ *                             example: Forbidden
+ *             404:
+ *                 description: Ticket or active recipient account not found
+ *                 content:
+ *                     text/plain:
+ *                         schema:
+ *                             type: string
+ *                             example: No active account exists with this email
+ *             409:
+ *                 description: The ticket is no longer transferable
+ *                 content:
+ *                     text/plain:
+ *                         schema:
+ *                             type: string
+ *                             example: This ticket is not transferable
+ *             500:
+ *                 $ref: '#/components/responses/ServerError'
+ */
+
 import {Router} from 'express';
 import { checkJWT } from "../middlewares/identification/jwt.js";
 import * as mustBe from "../middlewares/authorization/mustBe.js";
@@ -162,6 +212,7 @@ import {
     getTicketQrToken,
     scanTicket,
     cancelTicket,
+    transferTicket,
 } from "../controllers/ticket.js";
 
 const router = Router();
@@ -171,5 +222,6 @@ router.get("/:id/qr-token", checkJWT, paramsValidator.id, getTicketQrToken);
 
 router.post("/scan", checkJWT, mustBe.organizer, ticketValidator.scanTicket, scanTicket);
 router.post("/:id/cancel", checkJWT, mustBe.organizer, paramsValidator.id, cancelTicket);
+router.post("/:id/transfer", checkJWT, ticketValidator.transferTicket, transferTicket);
 
 export default router;

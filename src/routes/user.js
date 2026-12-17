@@ -153,6 +153,33 @@
 
 /**
  * @swagger
+ * /users/me/password:
+ *     patch:
+ *         summary: Change the password of the logged-in user
+ *         description: The current password must be provided and verified before the new password is saved.
+ *         security:
+ *             - bearerAuth: []
+ *         tags:
+ *             - User
+ *         requestBody:
+ *             required: true
+ *             content:
+ *                 application/json:
+ *                     schema:
+ *                         $ref: '#/components/schemas/PasswordChange'
+ *         responses:
+ *             204:
+ *                 description: Password changed
+ *             400:
+ *                 description: Invalid request or current password is incorrect
+ *             401:
+ *                 $ref: '#/components/responses/UnauthorizedError'
+ *             500:
+ *                 $ref: '#/components/responses/ServerError'
+ */
+
+/**
+ * @swagger
  * /users/me/events:
  *     get:
  *         summary: Events of the logged-in organizer, drafts included
@@ -334,6 +361,7 @@ import {
     loginUser,
     updateUser,
     updateMe,
+    changePassword,
     deleteUser,
 } from "../controllers/user.js";
 import {getMyEvents} from "../controllers/event.js";
@@ -353,6 +381,7 @@ router.post("/", userValidator.registerUser, registerUser);
 router.post("/login", loginLimiter, userValidator.loginUser, loginUser);
 
 router.patch("/me", checkJWT, userValidator.updateMe, updateMe);
+router.patch("/me/password", checkJWT, userValidator.changePassword, changePassword);
 router.patch("/:id", checkJWT, mustBe.admin, userValidator.updateUser, updateUser);
 
 router.delete("/:id", checkJWT, mustBe.admin, paramsValidator.id, deleteUser);

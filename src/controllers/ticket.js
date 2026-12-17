@@ -124,6 +124,7 @@ import prisma from "../database/database.js";
 import * as ticketModel from "../models/ticket.js";
 import * as orderModel from "../models/order.js";
 import * as eventModel from "../models/event.js";
+import * as userModel from "../models/user.js";
 import {sendError} from "../utils/sendError.js";
 import {QR_TOKEN_LIFETIME, signQrToken, readQrToken} from "../utils/qrToken.js";
 import {today} from "../utils/eventDate.js";
@@ -276,6 +277,43 @@ export const cancelTicket = async (req, res) => {
         });
         if(!cancelled){
             return res.status(409).send("Only a valid ticket can be cancelled");
+        }
+        res.sendStatus(204);
+    } catch (err) {
+        sendError(req, res, err);
+    }
+};
+
+export const transferTicket = async (req, res) => {
+    try {
+        const ticket = await ticketModel.readTicketById(prisma, {id: req.val.id});
+        if (!ticket) {
+            return res.sendStatus(404);
+        }
+        if (ticket.owner_id !== req.session.id) {
+            return res.sendStatus(403);
+        }
+        if (ticket.status !== "VALID" || ticket.orders.status !== "PAID" ||
+            ticket.ticket_type.event.status !== "PUBLISHED" || ticket.ticket_type.event.end_date < today()) {
+            return res.status(409).send("This ticket is not transferable");
+        }
+
+        const recipient = await userModel.readUserByEmail(prisma, {email: req.val.email});
+        if (!recipient || !recipient.is_active) {
+            return res.status(404).send("No active account exists with this email");
+        }
+        if (recipient.id === req.session.id) {
+            return res.status(400).send("A ticket cannot be transferred to its current owner");
+        }
+
+        const transferred = await ticketModel.transferTicket(prisma, {
+            id: ticket.id,
+            owner_id: req.session.id,
+            new_owner_id: recipient.id
+        });
+
+        if (!transferred) {
+            return res.status(409).send("This ticket is not transferable");
         }
         res.sendStatus(204);
     } catch (err) {
